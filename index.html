@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pakistan Prize Box</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #0A0A0A; color: #FFFFFF; font-family: Arial; min-height: 100vh; }
+.header { background: #1A1A1A; padding: 15px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; border-bottom: 2px solid #00C853; }
+.header h1 { color: #00C853; font-size: 20px; }
+.nav-btn { background: #00C853; color: #000; border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; margin: 2px; }
+.page { display: none; padding: 15px; }
+.page.active { display: block; }
+#home.active { display: block; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0; }
+.stat-card { background: #1A1A1A; padding: 15px; border-radius: 10px; text-align: center; border: 1px solid #333; }
+.stat-card .value { color: #F0B90B; font-size: 24px; font-weight: bold; }
+.btn { background: #00C853; color: #000; border: none; padding: 12px 20px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; margin: 8px 0; }
+.btn-gold { background: #F0B90B; color: #000; font-size: 20px; padding: 15px; }
+.question-box { background: #1A1A1A; padding: 20px; border-radius: 10px; margin: 15px 0; border: 1px solid #333; }
+.option-btn { background: #2A2A2A; color: #FFF; border: 2px solid #444; padding: 12px; border-radius: 8px; width: 100%; margin: 5px 0; cursor: pointer; font-size: 16px; text-align: left; }
+.option-btn:hover { border-color: #00C853; }
+.correct { background: #00C853 !important; color: #000; border-color: #00C853; }
+.wrong { background: #FF5252 !important; border-color: #FF5252; }
+.prize-box { width: 150px; height: 150px; background: #F0B90B; border-radius: 20px; margin: 30px auto; display: flex; align-items: center; justify-content: center; font-size: 60px; cursor: pointer; animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+.footer { background: #1A1A1A; padding: 20px; text-align: center; margin-top: 30px; border-top: 2px solid #333; color: #888; font-size: 12px; }
+.modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 200; align-items: center; justify-content: center; }
+.modal-content { background: #1A1A1A; padding: 30px; border-radius: 15px; text-align: center; border: 2px solid #F0B90B; max-width: 300px; }
+.progress-bar { background: #333; height: 10px; border-radius: 5px; margin: 10px 0; }
+.progress-fill { background: #00C853; height: 100%; border-radius: 5px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🎁 Pakistan Prize Box</h1>
+  <div>
+    <button class="nav-btn" onclick="showPage('home')">🏠</button>
+    <button class="nav-btn" onclick="showPage('quiz')">📝</button>
+    <button class="nav-btn" onclick="showPage('prize')">🎰</button>
+  </div>
+</div>
+
+<!-- HOME PAGE -->
+<div class="page active" id="home">
+  <div class="stats">
+    <div class="stat-card"><div class="value" id="pointsDisplay">0</div>⭐ Points</div>
+    <div class="stat-card"><div class="value" id="boxesDisplay">0</div>🎁 Boxes</div>
+    <div class="stat-card"><div class="value" id="wonDisplay">$0.00</div>💰 Won</div>
+    <div class="stat-card"><div class="value" id="refDisplay">0</div>👥 Refs</div>
+  </div>
+  <div id="boxProgress" style="margin:15px 0;">
+    <p style="text-align:center;">🎯 <span id="progressText">0/200 Points for Prize Box</span></p>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%;"></div></div>
+  </div>
+  <button class="btn btn-gold" id="openBoxBtn" onclick="openPrizeBox()" disabled>🎁 Open Prize Box (Need 200 Points)</button>
+  <button class="btn" onclick="showPage('quiz')">📝 Play Daily Quiz (+5 Points Each)</button>
+  <p style="text-align:center;color:#888;margin:10px 0;">Daily Bonus: +10 Points for visiting!</p>
+  <p style="text-align:center;color:#F0B90B;">Refer Friends → +25 Points Each!</p>
+  <button class="btn" onclick="shareRef()">👥 Share Referral Link</button>
+</div>
+
+<!-- QUIZ PAGE -->
+<div class="page" id="quiz">
+  <h2 style="color:#F0B90B;text-align:center;margin:15px 0;">📝 آج کا کوئز</h2>
+  <p style="text-align:center;color:#888;" id="quizStatus">سوال 1 از 5</p>
+  <div class="question-box">
+    <h3 id="questionText" style="margin-bottom:15px;font-size:18px;"></h3>
+    <div id="optionsContainer"></div>
+  </div>
+  <p id="quizMessage" style="text-align:center;margin:10px 0;"></p>
+  <button class="btn" id="nextBtn" style="display:none;" onclick="nextQuestion()">اگلا سوال ➡️</button>
+  <button class="btn" onclick="showPage('home')">🏠 واپس جائیں</button>
+</div>
+
+<!-- PRIZE PAGE -->
+<div class="page" id="prize">
+  <h2 style="color:#F0B90B;text-align:center;margin:15px 0;">🎁 پرائز باکس</h2>
+  <div class="prize-box" onclick="openPrizeBox()" id="prizeBoxIcon">🎁</div>
+  <p style="text-align:center;color:#888;">200 Points = 1 Prize Box</p>
+  <p style="text-align:center;color:#F0B90B;" id="prizeMessage"></p>
+  <button class="btn" onclick="showPage('home')">🏠 واپس جائیں</button>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="winModal">
+  <div class="modal-content">
+    <h2 style="color:#F0B90B;font-size:24px;">🎉 مبارک ہو!</h2>
+    <p style="font-size:20px;margin:15px 0;" id="winAmount"></p>
+    <button class="btn" onclick="closeModal()">✅ ٹھیک ہے</button>
+  </div>
+</div>
+
+<div class="footer">
+  <p>© 2025 Pakistan Prize Box</p>
+  <p>Apna Ilm Azmao, Inaam Jeeto!</p>
+  <p style="margin-top:10px;">Privacy Policy | Disclaimer | Contact</p>
+</div>
+
+<script>
+// ==========================================
+// DATA STORAGE
+// ==========================================
+function getData() {
+  return JSON.parse(localStorage.getItem('prizeBoxData')) || {
+    points: 0, boxes: 0, won: 0, referrals: 0,
+    quizCompleted: false, quizDate: '', currentQuestion: 0,
+    score: 0, dailyBonusClaimed: false, bonusDate: ''
+  };
+}
+function saveData(data) {
+  localStorage.setItem('prizeBoxData', JSON.stringify(data));
+}
+
+// ==========================================
+// QUESTIONS
+// ==========================================
+const questions = [
+  {q:'پاکستان کا دارالحکومت کیا ہے؟', opts:['اسلام آباد','کراچی','لاہور','پشاور'], ans:0},
+  {q:'پاکستان کی قومی زبان کیا ہے؟', opts:['اردو','پنجابی','سندھی','بلوچی'], ans:0},
+  {q:'قرآن پاک میں کتنی سورتیں ہیں؟', opts:['114','100','120','110'], ans:0},
+  {q:'پاکستان کا یوم آزادی کب ہے؟', opts:['14 اگست','23 مارچ','6 ستمبر','25 دسمبر'], ans:0},
+  {q:'سب سے پہلے اسلام کس نے قبول کیا؟', opts:['حضرت خدیجہؓ','حضرت ابوبکرؓ','حضرت علیؓ','حضرت عمرؓ'], ans:0}
+];
+
+// ==========================================
+// PAGE NAVIGATION
+// ==========================================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'home') updateHome();
+  if (id === 'quiz') startQuiz();
+  if (id === 'prize') updatePrize();
+}
+
+// ==========================================
+// HOME PAGE
+// ==========================================
+function updateHome() {
+  let data = getData();
+  document.getElementById('pointsDisplay').textContent = data.points;
+  document.getElementById('boxesDisplay').textContent = data.boxes;
+  document.getElementById('wonDisplay').textContent = '$' + data.won.toFixed(2);
+  document.getElementById('refDisplay').textContent = data.referrals;
+  
+  let progress = Math.min(data.points, 200);
+  document.getElementById('progressFill').style.width = (progress/200*100) + '%';
+  document.getElementById('progressText').textContent = progress + '/200 Points for Prize Box';
+  
+  let btn = document.getElementById('openBoxBtn');
+  if (data.points >= 200) {
+    btn.disabled = false;
+    btn.textContent = '🎁 Open Prize Box (200 Points)';
+  } else {
+    btn.disabled = true;
+    btn.textContent = '🎁 Open Prize Box (Need ' + (200-data.points) + ' More Points)';
+  }
+  
+  // Daily bonus
+  let today = new Date().toDateString();
+  if (data.bonusDate !== today) {
+    data.points += 10;
+    data.bonusDate = today;
+    data.dailyBonusClaimed = true;
+    saveData(data);
+    alert('🎉 Daily Bonus: +10 Points!');
+  }
+}
+
+// ==========================================
+// QUIZ
+// ==========================================
+function startQuiz() {
+  let data = getData();
+  let today = new Date().toDateString();
+  
+  if (data.quizDate === today && data.quizCompleted) {
+    document.getElementById('questionText').textContent = '✅ آپ آج کا کوئز مکمل کر چکے ہیں!';
+    document.getElementById('optionsContainer').innerHTML = '';
+    document.getElementById('quizStatus').textContent = 'کوئز مکمل';
+    document.getElementById('nextBtn').style.display = 'none';
+    document.getElementById('quizMessage').textContent = 'کل دوبارہ آئیں!';
+    return;
+  }
+  
+  data.currentQuestion = 0;
+  data.score = 0;
+  data.quizDate = today;
+  data.quizCompleted = false;
+  saveData(data);
+  showQuestion();
+}
+
+function showQuestion() {
+  let data = getData();
+  let q = questions[data.currentQuestion];
+  document.getElementById('questionText').textContent = q.q;
+  document.getElementById('quizStatus').textContent = 'سوال ' + (data.currentQuestion+1) + ' از ' + questions.length;
+  document.getElementById('quizMessage').textContent = '';
+  document.getElementById('nextBtn').style.display = 'none';
+  
+  let html = '';
+  q.opts.forEach((opt, i) => {
+    html += '<button class="option-btn" onclick="checkAnswer('+i+')">' + opt + '</button>';
+  });
+  document.getElementById('optionsContainer').innerHTML = html;
+}
+
+function checkAnswer(selected) {
+  let data = getData();
+  let q = questions[data.currentQuestion];
+  let buttons = document.querySelectorAll('.option-btn');
+  
+  buttons.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.ans) btn.classList.add('correct');
+    if (i === selected && i !== q.ans) btn.classList.add('wrong');
+  });
+  
+  if (selected === q.ans) {
+    data.score += 5;
+    document.getElementById('quizMessage').innerHTML = '<span style="color:#00C853;">✅ صحیح جواب! +5 پوائنٹس</span>';
+  } else {
+    document.getElementById('quizMessage').innerHTML = '<span style="color:#FF5252;">❌ غلط جواب!</span>';
+  }
+  
+  saveData(data);
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+function nextQuestion() {
+  let data = getData();
+  data.currentQuestion++;
+  
+  if (data.currentQuestion >= questions.length) {
+    data.points += data.score;
+    data.quizCompleted = true;
+    saveData(data);
+    document.getElementById('questionText').textContent = '🎉 کوئز مکمل!';
+    document.getElementById('optionsContainer').innerHTML = '';
+    document.getElementById('quizStatus').textContent = 'کوئز مکمل';
+    document.getElementById('nextBtn').style.display = 'none';
+    document.getElementById('quizMessage').innerHTML = '<span style="color:#F0B90B;">آپ نے ' + data.score + ' پوائنٹس کمائے!</span>';
+    return;
+  }
+  
+  saveData(data);
+  showQuestion();
+}
+
+// ==========================================
+// PRIZE BOX
+// ==========================================
+function openPrizeBox() {
+  let data = getData();
+  if (data.points < 200) {
+    alert('آپ کو 200 پوائنٹس کی ضرورت ہے!');
+    return;
+  }
+  
+  data.points -= 200;
+  data.boxes++;
+  
+  let rand = Math.random();
+  let prize;
+  if (rand < 0.40) prize = 0.05;
+  else if (rand < 0.65) prize = 0.10;
+  else if (rand < 0.80) prize = 0.25;
+  else if (rand < 0.90) prize = 0.50;
+  else if (rand < 0.97) prize = 1.00;
+  else prize = 2.00;
+  
+  data.won += prize;
+  saveData(data);
+  
+  document.getElementById('winAmount').textContent = 'آپ نے $' + prize.toFixed(2) + ' جیتے!';
+  document.getElementById('winModal').style.display = 'flex';
+  updateHome();
+  updatePrize();
+}
+
+function closeModal() {
+  document.getElementById('winModal').style.display = 'none';
+  updateHome();
+}
+
+function updatePrize() {
+  let data = getData();
+  document.getElementById('prizeMessage').textContent = 'Total Won: $' + data.won.toFixed(2);
+}
+
+// ==========================================
+// REFERRAL
+// ==========================================
+function shareRef() {
+  let code = Math.random().toString(36).substring(2, 10).toUpperCase();
+  let link = 'earndost.pk/?ref=' + code;
+  
+  if (navigator.share) {
+    navigator.share({title:'Pakistan Prize Box', text:'Join Pakistan Prize Box! Use my referral: ' + code, url:link});
+  } else {
+    prompt('Share this link:', link);
+  }
+  
+  let data = getData();
+  data.referrals++;
+  data.points += 25;
+  saveData(data);
+  updateHome();
+}
+
+// ==========================================
+// INITIALIZE
+// ==========================================
+updateHome();
+</script>
+
+</body>
+      </html>
